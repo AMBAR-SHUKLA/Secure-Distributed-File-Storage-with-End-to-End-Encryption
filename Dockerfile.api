@@ -1,0 +1,30 @@
+# ─── API Server Dockerfile ───────────────────────────────────────────────────
+FROM python:3.11-slim
+
+LABEL maintainer="Secure DFS"
+LABEL description="API Server – orchestrates encryption, sharding, and Merkle verification"
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY config/       config/
+COPY src/           src/
+COPY servers/api_server.py servers/api_server.py
+
+RUN mkdir -p /app/metadata /app/logs
+
+ENV API_HOST=0.0.0.0
+ENV API_PORT=5000
+ENV METADATA_FILE=/app/metadata/files.json
+ENV LOG_DIR=/app/logs
+ENV ANOMALY_LOG=/app/logs/anomalies.json
+ENV PYTHONUNBUFFERED=1
+
+EXPOSE 5000
+
+CMD ["python", "servers/api_server.py"]

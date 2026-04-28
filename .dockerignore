@@ -1,0 +1,17 @@
+.git
+.gitignore
+.env
+__pycache__
+*.py[cod]
+*.egg-info
+data/
+metadata/
+logs/
+coverage_html/
+.coverage
+.pids/
+venv/
+.venv/
+tests/
+demo/
+README.md

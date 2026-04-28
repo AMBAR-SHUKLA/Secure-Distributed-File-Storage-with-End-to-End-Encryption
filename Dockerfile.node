@@ -1,0 +1,33 @@
+# ─── Storage Node Dockerfile ─────────────────────────────────────────────────
+FROM python:3.11-slim
+
+LABEL maintainer="Secure DFS"
+LABEL description="Storage Node – accepts encrypted shards, serves them back"
+
+# System deps
+RUN apt-get update && apt-get install -y --no-install-recommends curl && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install Python deps first (layer cache)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source
+COPY config/      config/
+COPY src/          src/
+COPY servers/node_server.py servers/node_server.py
+
+# Create storage directory
+RUN mkdir -p /data/shards
+
+# Defaults (overridden by docker-compose env)
+ENV NODE_ID=1
+ENV PORT=5001
+ENV STORAGE_DIR=/data/shards
+ENV PYTHONUNBUFFERED=1
+
+EXPOSE ${PORT}
+
+CMD ["sh", "-c", "python servers/node_server.py --node-id ${NODE_ID} --port ${PORT} --storage-dir ${STORAGE_DIR}"]

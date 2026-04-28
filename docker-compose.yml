@@ -1,0 +1,149 @@
+version: "3.9"
+
+# ─── Shared build context ───────────────────────────────────────────────────
+x-node-base: &node-base
+  build:
+    context: .
+    dockerfile: Dockerfile.node
+  restart: unless-stopped
+  networks:
+    - dfs-net
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost:${PORT:-5001}/health"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 10s
+
+# ─── Services ────────────────────────────────────────────────────────────────
+services:
+
+  # ── Storage Nodes (5×) ───────────────────────────────────────────────────
+  node1:
+    <<: *node-base
+    container_name: dfs-node1
+    environment:
+      NODE_ID: "1"
+      PORT: "5001"
+      STORAGE_DIR: /data/shards
+    ports:
+      - "5001:5001"
+    volumes:
+      - node1-data:/data/shards
+
+  node2:
+    <<: *node-base
+    container_name: dfs-node2
+    environment:
+      NODE_ID: "2"
+      PORT: "5002"
+      STORAGE_DIR: /data/shards
+    ports:
+      - "5002:5002"
+    volumes:
+      - node2-data:/data/shards
+
+  node3:
+    <<: *node-base
+    container_name: dfs-node3
+    environment:
+      NODE_ID: "3"
+      PORT: "5003"
+      STORAGE_DIR: /data/shards
+    ports:
+      - "5003:5003"
+    volumes:
+      - node3-data:/data/shards
+
+  node4:
+    <<: *node-base
+    container_name: dfs-node4
+    environment:
+      NODE_ID: "4"
+      PORT: "5004"
+      STORAGE_DIR: /data/shards
+    ports:
+      - "5004:5004"
+    volumes:
+      - node4-data:/data/shards
+
+  node5:
+    <<: *node-base
+    container_name: dfs-node5
+    environment:
+      NODE_ID: "5"
+      PORT: "5005"
+      STORAGE_DIR: /data/shards
+    ports:
+      - "5005:5005"
+    volumes:
+      - node5-data:/data/shards
+
+  # ── API Server ────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: dfs-api
+    restart: unless-stopped
+    environment:
+      API_HOST: "0.0.0.0"
+      API_PORT: "5000"
+      METADATA_FILE: /app/metadata/files.json
+      LOG_DIR: /app/logs
+      ANOMALY_LOG: /app/logs/anomalies.json
+      # Point to Docker-internal node hostnames
+      NODE1_HOST: node1
+      NODE1_PORT: "5001"
+      NODE2_HOST: node2
+      NODE2_PORT: "5002"
+      NODE3_HOST: node3
+      NODE3_PORT: "5003"
+      NODE4_HOST: node4
+      NODE4_PORT: "5004"
+      NODE5_HOST: node5
+      NODE5_PORT: "5005"
+      N_TOTAL_SHARDS: "5"
+      N_MIN_SHARDS: "3"
+      SHAMIR_N: "5"
+      SHAMIR_K: "3"
+      RATE_LIMIT_PER_MIN: "30"
+    ports:
+      - "5000:5000"
+    volumes:
+      - api-metadata:/app/metadata
+      - api-logs:/app/logs
+    depends_on:
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+      node3:
+        condition: service_healthy
+      node4:
+        condition: service_healthy
+      node5:
+        condition: service_healthy
+    networks:
+      - dfs-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+# ─── Networks ────────────────────────────────────────────────────────────────
+networks:
+  dfs-net:
+    driver: bridge
+
+# ─── Volumes ─────────────────────────────────────────────────────────────────
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
+  node4-data:
+  node5-data:
+  api-metadata:
+  api-logs:

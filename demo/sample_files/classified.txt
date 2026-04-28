@@ -1,0 +1,51 @@
+CLASSIFIED DOCUMENT — LEVEL 5 CLEARANCE REQUIRED
+═══════════════════════════════════════════════════
+
+PROJECT: NIGHTINGALE
+DATE:    2025-03-15
+REF:     DFS/2025/001
+
+OBJECTIVE
+─────────
+Deploy a distributed, fault-tolerant file storage system with
+end-to-end encryption, cryptographic key splitting, and tamper-
+evident integrity verification across five geographically
+separated storage nodes.
+
+TECHNICAL ARCHITECTURE
+──────────────────────
+Encryption Layer:
+  Algorithm : AES-256-GCM (authenticated encryption)
+  Key Size  : 256-bit (32 bytes)
+  Nonce     : 96-bit random per-file
+
+Key Management:
+  Scheme    : Shamir's Secret Sharing (3-of-5 threshold)
+  Prime     : 2^521 - 1 (521-bit Mersenne prime)
+  Property  : No single node ever holds the complete key
+
+Fault Tolerance:
+  Algorithm : Reed-Solomon erasure coding
+  Config    : 5 shards total, 3 data + 2 parity
+  Guarantee : Survive any 2 simultaneous node failures
+
+Integrity:
+  Structure : Binary Merkle tree over shards
+  Hash      : SHA-256 at every node
+  Property  : O(log n) inclusion proofs, tamper-evident
+
+Security Monitoring:
+  Module    : Behavioral anomaly detection
+  Signals   : Rate limiting, off-hours access, bulk downloads,
+              repeated failures, oversized uploads, Merkle breach
+
+THREAT MODEL
+────────────
+✓ Encrypted at rest — nodes store ciphertext only
+✓ No single node can decrypt — key requires 3 of 5 shares
+✓ No single node can serve file — 3 shards minimum needed
+✓ Tampered shards detected — Merkle proof verification
+✓ Anomalous access flagged — behavioral analysis engine
+
+CLASSIFICATION: TOP SECRET
+DO NOT DISTRIBUTE WITHOUT AUTHORIZATION
